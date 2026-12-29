@@ -9,6 +9,9 @@ const EXECUTABLE: &str = env!("CARGO_BIN_EXE_translit");
 const SUCCESS: i32 = 0;
 const USAGE_ERROR: i32 = 2;
 
+/// What build.rs bakes in when there was no git to ask at build time.
+const UNKNOWN_HASH: &str = "unknown";
+
 fn run(arguments: &[&str]) -> Output {
     Command::new(EXECUTABLE)
         .args(arguments)
@@ -86,26 +89,11 @@ fn version_command_shows_the_version_and_the_full_commit_hash() {
         .and_then(|value| value.strip_suffix(')'))
         .unwrap_or_else(|| panic!("the commit hash is not parenthesized: {}", output));
 
-    let head = Command::new("git")
-        .args(["rev-parse", "--verify", "HEAD"])
-        .output();
-    match head {
-        Ok(commit) if commit.status.success() => assert_eq!(stdout(&commit), hash),
-        _ => {
-            assert_eq!("unknown", hash);
-            return;
-        }
-    }
-    // the full hash, not the abbreviated one
-    assert_eq!(
-        40,
-        hash.len(),
-        "the full commit hash is expected, got: {}",
-        hash
-    );
+    // the reference form is exercised by the unit tests; here the hash is
+    // whatever the build produced, so only its shape is checked
     assert!(
-        hash.chars().all(|c| c.is_ascii_hexdigit()),
-        "not a commit hash: {}",
+        hash == UNKNOWN_HASH || (hash.len() == 40 && hash.chars().all(|c| c.is_ascii_hexdigit())),
+        "neither a commit hash nor the documented fallback: {}",
         hash
     );
 }

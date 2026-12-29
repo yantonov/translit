@@ -57,7 +57,7 @@ fn entry_point() -> Result<(), String> {
             }
         },
         Command::Version => {
-            println!("{}", version::version_info());
+            println!("{}", version::current());
         }
     }
     Ok(())
