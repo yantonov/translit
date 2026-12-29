@@ -85,6 +85,17 @@ fn version_command_shows_the_version_and_the_full_commit_hash() {
         .strip_prefix('(')
         .and_then(|value| value.strip_suffix(')'))
         .unwrap_or_else(|| panic!("the commit hash is not parenthesized: {}", output));
+
+    let head = Command::new("git")
+        .args(["rev-parse", "--verify", "HEAD"])
+        .output();
+    match head {
+        Ok(commit) if commit.status.success() => assert_eq!(stdout(&commit), hash),
+        _ => {
+            assert_eq!("unknown", hash);
+            return;
+        }
+    }
     // the full hash, not the abbreviated one
     assert_eq!(
         40,
